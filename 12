@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>みつき特製フラッシュカード 2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-sky-50 via-white to-cyan-50 font-sans">
+  <main class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white/90 backdrop-blur rounded-3xl shadow-xl border border-white p-5 sm:p-6">
+      <header class="mb-5">
+        <div class="flex justify-between items-center gap-3 mb-4">
+          <div>
+            <div class="flex items-center gap-2 text-slate-900">
+              <div class="w-10 h-10 rounded-2xl bg-sky-100 flex items-center justify-center text-sky-600 text-xl">✨</div>
+              <h1 class="text-lg sm:text-xl font-bold leading-tight">みつき特製フラッシュカード 2</h1>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">タップで解説を表示するにゃ</p>
+          </div>
+          <span id="counter" class="shrink-0 text-sm font-bold bg-sky-100 text-sky-700 px-3 py-1.5 rounded-full">1 / 1</span>
+        </div>
+        <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </header>
+
+      <button id="cardButton" type="button" class="w-full min-h-72 bg-white rounded-2xl border border-sky-100 shadow-sm cursor-pointer p-6 flex flex-col justify-center relative transition-all duration-300 active:scale-[0.99] text-left">
+        <div id="cardContent" class="text-center"></div>
+      </button>
+
+      <div class="grid grid-cols-2 gap-3 mt-4">
+        <button id="editButton" type="button" class="bg-sky-50 border border-sky-200 text-sky-700 font-semibold py-2.5 px-3 rounded-2xl text-sm active:bg-sky-200 transition-colors">このカードを編集</button>
+        <button id="deleteButton" type="button" class="bg-rose-50 border border-rose-200 text-rose-700 font-semibold py-2.5 px-3 rounded-2xl text-sm active:bg-rose-200 transition-colors">削除</button>
+      </div>
+
+      <section id="editArea" class="hidden mt-4 rounded-2xl border border-cyan-100 bg-white p-4 shadow-sm">
+        <h2 class="text-sm font-bold text-slate-800 mb-3">このカードを修正するにゃ</h2>
+        <textarea id="editFront" class="w-full min-h-20 rounded-xl border border-cyan-100 bg-cyan-50/40 p-3 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-cyan-300 mb-3"></textarea>
+        <textarea id="editBack" class="w-full min-h-28 rounded-xl border border-cyan-100 bg-cyan-50/40 p-3 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-cyan-300 mb-3"></textarea>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="cancelEditButton" type="button" class="bg-white border border-slate-300 text-slate-700 font-semibold py-2.5 px-3 rounded-2xl text-sm active:bg-slate-100">やめる</button>
+          <button id="saveEditButton" type="button" class="bg-cyan-600 text-white font-semibold py-2.5 px-3 rounded-2xl text-sm active:bg-cyan-800">保存する</button>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-2 gap-3 mt-5">
+        <button id="prevButton" type="button" class="bg-white border border-slate-300 text-slate-700 font-semibold py-3 px-4 rounded-2xl shadow-sm active:bg-slate-100 transition-colors">← 前へ</button>
+        <button id="nextButton" type="button" class="bg-sky-600 text-white font-semibold py-3 px-4 rounded-2xl shadow-sm active:bg-sky-800 transition-colors">次へ →</button>
+      </div>
+
+      <section class="mt-6 rounded-2xl border border-sky-100 bg-sky-50/70 p-4">
+        <h2 class="text-sm font-bold text-slate-800 mb-3">カードを追加するにゃ</h2>
+        <textarea id="newFront" placeholder="問題文をここに貼る" class="w-full min-h-20 rounded-xl border border-sky-100 bg-white p-3 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-sky-300 mb-3"></textarea>
+        <textarea id="newBack" placeholder="答え・解説をここに貼る" class="w-full min-h-28 rounded-xl border border-sky-100 bg-white p-3 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-sky-300 mb-3"></textarea>
+        <button id="addButton" type="button" class="w-full bg-cyan-600 text-white font-semibold py-3 px-4 rounded-2xl shadow-sm active:bg-cyan-800 transition-colors">追加する</button>
+        <p class="text-xs text-slate-500 mt-3 leading-relaxed">追加・編集したカードはこのスマホ・ブラウザ内に保存されるにゃ。</p>
+        <button id="resetButton" type="button" class="w-full mt-3 bg-white border border-slate-300 text-slate-600 font-semibold py-2.5 px-4 rounded-2xl text-sm active:bg-slate-100 transition-colors">初期カードに戻す</button>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'mitsuki-flashcards-blue-html';
+
+    const initialCards = [
+      { id: 1, front: '二次健康診断等給付を受ける権利の時効は、異常所見があると診断された日の属する月の翌月初日から進行する？', back: '❌ そこからではない！\n\n二次健康診断等給付を受ける権利の時効は、「一次健康診断の結果を了知し得る日の翌日」から進行する。\n\nなお、時効期間は2年。' },
+      { id: 2, front: '傷病により30日以上賃金を受けられなかった場合、算定対象期間の上限は業務外傷病なら3年、業務上傷病なら4年？', back: '❌ 区別しない！\n\n業務上・業務外を問わず、算定対象期間の上限は4年間。\n\n「業務外は3年」と分けて覚えるとひっかかるにゃ。' },
+      { id: 3, front: '特定理由離職者等は、被保険者期間が通算4か月以上あれば基本手当の受給資格が認められる？', back: '❌ 4か月ではなく「6か月」！\n\n原則は、離職日前2年間に被保険者期間が通算12か月以上。\n\n特定理由離職者等は、離職日前1年間に被保険者期間が通算6か月以上で足りる。' },
+      { id: 4, front: '固定的賃金の変動で標準報酬月額に2等級以上の差が出た場合、報酬月額変更届は発生後30日以内に提出する？', back: '❌ 30日以内ではなく「速やかに」！\n\n随時改定による報酬月額変更届は、健康保険・厚生年金ともに速やかに提出する。\n\n健康保険は日本年金機構または健康保険組合へ、厚生年金は日本年金機構へ提出する。' },
+      { id: 5, front: '保険医療機関等は、療養の給付について厚生労働大臣と都道府県知事「双方」の指導を受けなければならない？', back: '❌ 「双方」ではない！\n\n保険医療機関等は、厚生労働大臣「又は」都道府県知事の指導を受けなければならない。' },
+      { id: 6, front: '船員保険の行方不明手当金は、行方不明期間が1か月未満でも支給される？', back: '❌ 1か月未満では支給されない！\n\n被保険者が職務上の事由で行方不明となった場合、被扶養者へ行方不明手当金が支給される。\n\nただし、行方不明期間が1か月未満の場合は支給されない。' },
+      { id: 7, front: '高年齢雇用継続基本給付金を受給すると、特別支給の老齢厚生年金は最大で標準報酬月額の10％相当額が支給停止される？', back: '❌ 10％ではなく「4％」！\n\n高年齢雇用継続基本給付金の受給期間中は、在職停止に加えて、最大で標準報酬月額の4％相当額が支給停止される。' },
+      { id: 8, front: '6歳到達後最初の3月31日以前の被扶養者に対する家族療養費の給付率は90％？', back: '❌ 90％ではなく「80％」！\n\n0歳〜6歳到達後最初の3月31日までは、家族療養費の給付率は100分の80。' },
+      { id: 9, front: '出産手当金と傷病手当金の支給要件を同時に満たした場合、好きな方を選択して受給できる？', back: '❌ 選択ではない！\n\n原則として、出産手当金の支給が優先され、その期間は傷病手当金は支給されない。\n\nただし、出産手当金の額が少ない場合は差額支給される。' },
+      { id: 10, front: '日雇特例被保険者の出産育児一時金は、出産前4か月間に30日分以上の保険料納付が必要？', back: '❌ 30日分ではなく「26日分以上」！\n\n出産の日の属する月の前4か月間に、通算26日分以上の保険料納付が必要。' },
+      { id: 11, front: '被保険者が立て替えた出張旅費の実費弁償は、健康保険上の報酬に該当する？', back: '❌ 報酬に該当しない！\n\n事業主負担分を被保険者が立替え、その実費弁償を受ける場合は、労働の対償ではないため「報酬等」に該当しない。' },
+      { id: 12, front: '事業主は、妊娠中の女性労働者が保健指導等に基づく指導事項を守れるよう、勤務時間変更や勤務軽減等の措置を講じなければならない？', back: '⭕️ 講じなければならない！\n\n事業主は、母子保健法に基づく保健指導・健康診査の指導事項を守れるよう、勤務時間変更や勤務軽減など必要な措置を講じなければならない。' },
+      { id: 13, front: '被保険者数を3で除して得た数を超える被保険者が離職したため離職した者は、特定受給資格者に該当する？', back: '⭕️ 該当する！\n\n大量離職により離職した者は、特定受給資格者に該当する場合がある。\n\n基準は「被保険者数 ÷ 3 を超える人数の離職」。' },
+      { id: 14, front: '1か月単位の変形労働時間制で期間を1か月とする場合、毎月1日〜月末の暦月にしなければならない？', back: '❌ 暦月でなくてもよい！\n\n1か月単位の変形労働時間制では起算日を定める必要はあるが、毎月1日始まりに限定されない。\n\n任意の日を起算日として設定可能。' },
+      { id: 15, front: '私有車を社用利用した際に走行距離に応じて支給されるガソリン代は、労基法上の賃金に当たる？', back: '❌ 賃金に当たらない！\n\n社用利用分のガソリン代は、実費弁償として扱われるため、労基法11条の「賃金」には該当しない。' },
+      { id: 16, front: '女性労働者が産前休業を請求せず就労している場合、労基法19条の解雇制限は適用されない？', back: '⭕️ 適用されない！\n\n産前休業を請求せず働いている場合は、法19条の解雇制限期間にはならない。' },
+      { id: 17, front: '就業規則の作成・変更では、労働組合等との「協議決定」が必要？', back: '❌ 協議決定までは不要！\n\n労基法90条は「意見を聴く」ことを求めているだけで、協議して合意することまでは要求していない。' },
+      { id: 18, front: '保護帽は、厚労大臣が定める規格等を具備しなければ譲渡・貸与・設置できない機械等に該当する？', back: '⭕️ 該当する！\n\n保護帽は、安衛法42条の「譲渡等の制限等」にかかる機械等に含まれる。' },
+      { id: 19, front: '産業医選任事業場で法定健康診断を行う場合、産業医が実施管理者となって健診機関へ委託しなければならない？', back: '❌ そのような規定はない！\n\n法66条の健康診断は健診機関へ委託可能。\n\nただし、「産業医が実施管理者となって委託しなければならない」という規定は存在しない。' },
+      { id: 20, front: '建設事業の賃金総額特例でいう「請負金額」とは、請負代金そのものだけをいう？', back: '❌ それだけではない！\n\n請負金額には、請負代金に加えて、注文者等から支給・貸与を受けた工事用物の価額等も加算する。' },
+      { id: 21, front: '確定保険料の不足額は、認定決定通知を受けた日の翌日から30日以内に納付する？', back: '❌ 30日以内ではなく「15日以内」！\n\n確定保険料の不足額は、通知を受けた日の翌日から起算して15日以内に納付しなければならない。' },
+      { id: 22, front: '日給者が10日労働＋7日休業手当支給だった場合、その1か月は被保険者期間に算入されない？', back: '❌ 算入される！\n\n休業手当の対象日も「賃金支払の基礎となった日数」に含まれる。\n\nそのため、10日労働＋7日休業手当で17日となり、被保険者期間に算入される。' },
+      { id: 23, front: '公共職業訓練を受ける受給資格者の失業認定は、4週間に1回・直前28日について行う？', back: '❌ そうではない！\n\n公共職業訓練受講者の失業認定は、「1か月に1回」、直前の月に属する各日について行われる。' },
+      { id: 24, front: '女性労働者の平均的な能率や勤続年数を理由に男女で異なる昇格基準を設け、賃金格差が生じても労基法4条違反にはならない？', back: '❌ 労基法4条違反になる！\n\n「女性は平均的に能率が悪い」「勤続年数が短い」などを理由として賃金差別をすることは違法。' },
+      { id: 25, front: '労基法上の労働者は、失業後も求職活動を続けていれば労働者に該当する？', back: '❌ 該当しない！\n\n労基法の労働者とは、「事業または事務所に使用され、賃金を支払われる者」。\n\n失業者は、求職活動中でも労基法上の労働者ではない。' },
+      { id: 26, front: '退職手当は、労働者の同意がなくても預金口座への振込や支払保証小切手で支払える？', back: '❌ 労働者の同意が必要！\n\n退職手当を口座振込や支払保証小切手で支払うには、労働者本人の同意を得なければならない。' },
+      { id: 27, front: '算定基礎期間1年未満の就職困難者の基本手当の所定給付日数は150日？', back: '⭕️ 150日！\n\n就職困難者については、算定基礎期間が1年未満であっても所定給付日数は150日となる。' },
+      { id: 28, front: '妻と子に遺族厚生年金の受給権が発生した場合、妻が自己の意思で遺族厚生年金の全額支給停止を申し出ると、子の遺族厚生年金の支給停止は解除される？', back: '❌ 解除されない！\n\n子に対する遺族厚生年金は、配偶者が遺族厚生年金の受給権を有する期間は支給停止される。\n\n妻が自己の意思で全額支給停止を申し出ても、子の支給停止は解除されない。' }
+    ];
+
+    let cards = loadCards();
+    let currentIndex = 0;
+    let isFlipped = false;
+    let editingId = null;
+
+    function loadCards() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : [...initialCards];
+      } catch {
+        return [...initialCards];
+      }
+    }
+
+    function saveCards() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+    }
+
+    function render() {
+      if (!cards.length) cards = [...initialCards];
+      const card = cards[currentIndex];
+      document.getElementById('counter').textContent = `${currentIndex + 1} / ${cards.length}`;
+      document.getElementById('progress').style.width = `${Math.round(((currentIndex + 1) / cards.length) * 100)}%`;
+      document.getElementById('deleteButton').disabled = cards.length <= 1;
+      document.getElementById('deleteButton').classList.toggle('opacity-40', cards.length <= 1);
+
+      document.getElementById('cardContent').innerHTML = isFlipped
+        ? `<div class="w-full max-h-60 overflow-y-auto text-left pr-1"><span class="text-xs font-bold text-cyan-600 tracking-wider block mb-3">ANSWER & REASON</span><p class="text-base text-slate-700 leading-relaxed whitespace-pre-wrap">${escapeHtml(card.back)}</p><div class="h-8"></div><span class="text-xs text-slate-400 absolute bottom-4 left-0 right-0 text-center">もう一度タップでおもて面に戻る</span></div>`
+        : `<div class="text-center"><span class="text-xs font-bold text-sky-500 tracking-wider block mb-3">QUESTION</span><p class="text-lg font-semibold text-slate-800 leading-relaxed">${escapeHtml(card.front)}</p><span class="text-xs text-slate-400 absolute bottom-4 left-0 right-0 text-center">画面をタップして解説を見る 🐾</span></div>`;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    document.getElementById('cardButton').addEventListener('click', () => {
+      isFlipped = !isFlipped;
+      render();
+    });
+
+    document.getElementById('nextButton').addEventListener('click', () => {
+      isFlipped = false;
+      currentIndex = (currentIndex + 1) % cards.length;
+      render();
+    });
+
+    document.getElementById('prevButton').addEventListener('click', () => {
+      isFlipped = false;
+      currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+      render();
+    });
+
+    document.getElementById('addButton').addEventListener('click', () => {
+      const front = document.getElementById('newFront').value.trim();
+      const back = document.getElementById('newBack').value.trim();
+      if (!front || !back) return;
+      const nextId = cards.length ? Math.max(...cards.map(card => card.id)) + 1 : 1;
+      cards.push({ id: nextId, front, back });
+      saveCards();
+      currentIndex = cards.length - 1;
+      isFlipped = false;
+      document.getElementById('newFront').value = '';
+      document.getElementById('newBack').value = '';
+      render();
+    });
+
+    document.getElementById('editButton').addEventListener('click', () => {
+      const card = cards[currentIndex];
+      editingId = card.id;
+      document.getElementById('editFront').value = card.front;
+      document.getElementById('editBack').value = card.back;
+      document.getElementById('editArea').classList.remove('hidden');
+    });
+
+    document.getElementById('cancelEditButton').addEventListener('click', () => {
+      editingId = null;
+      document.getElementById('editArea').classList.add('hidden');
+    });
+
+    document.getElementById('saveEditButton').addEventListener('click', () => {
+      if (editingId === null) return;
+      const front = document.getElementById('editFront').value.trim();
+      const back = document.getElementById('editBack').value.trim();
+      if (!front || !back) return;
+      cards = cards.map(card => card.id === editingId ? { ...card, front, back } : card);
+      saveCards();
+      editingId = null;
+      document.getElementById('editArea').classList.add('hidden');
+      render();
+    });
+
+    document.getElementById('deleteButton').addEventListener('click', () => {
+      if (cards.length <= 1) return;
+      const targetId = cards[currentIndex].id;
+      cards = cards.filter(card => card.id !== targetId);
+      currentIndex = Math.min(currentIndex, cards.length - 1);
+      isFlipped = false;
+      saveCards();
+      render();
+    });
+
+    document.getElementById('resetButton').addEventListener('click', () => {
+      cards = [...initialCards];
+      currentIndex = 0;
+      isFlipped = false;
+      editingId = null;
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('editArea').classList.add('hidden');
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
+
